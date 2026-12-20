@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RICE·OS — Simulateur de cuiseur de riz</title>
+  <meta name="claude:search" content="Simulateur interactif d'un cuiseur de riz posé dans une cuisine illustrée et lumineuse, avec carrelage bleu, fenêtre ensoleillée et horloge murale. On branche le cuiseur à la prise, on choisit un mode, on lance ou on programme une cuisson et on entend chaque bouton, le couvercle et le frémissement. Un atelier, une télémétrie et des missions permettent de tester le logiciel embarqué.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f74b8'/%3E%3Cpath d='M12 30h40a20 20 0 0 1-40 0z' fill='%23fff'/%3E%3Cellipse cx='32' cy='30' rx='20' ry='5' fill='%23f4efe4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5/700.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!--  ACCUEIL : la cuisine apparaît derrière, floutée -->
+<div class="welcome" id="bootScreen">
+  <div class="welcome__card">
+    <svg class="welcome__bowl" viewBox="0 0 120 90" aria-hidden="true">
+      <path class="steam1" d="M44 30c-6-8 6-12 0-20"/><path class="steam2" d="M60 28c-6-8 6-12 0-20"/><path class="steam3" d="M76 30c-6-8 6-12 0-20"/>
+      <ellipse cx="60" cy="44" rx="42" ry="9" fill="#fffdf8"/>
+      <path d="M18 44h84a42 38 0 0 1-84 0z" fill="#4f74b8"/>
+      <path d="M26 56h68" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <rect x="44" y="80" width="32" height="6" rx="3" fill="#3b5c99"/>
+    </svg>
+    <h1>Votre cuisine est prête</h1>
+    <p>Un cuiseur de riz RR-250 vous attend sur le plan de travail. Branchez-le, choisissez un mode et préparez votre premier riz, comme chez vous.</p>
+    <button class="btn-main" id="bootBtn">Entrer dans la cuisine</button>
+    <div class="welcome__tips">
+      <span><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none"/></svg>Montez le son : chaque bouton s'entend</span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none"/><path d="M7 10h1M11 10h1M15 10h1M8 14h8" fill="none"/></svg>Clavier : <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <kbd>Entrée</kbd> <kbd>H</kbd></span>
+    </div>
+  </div>
+</div>
+
+<!-- BARRE SUPÉRIEURE-->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand__logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M12 30h40a20 20 0 0 1-40 0z" fill="#fff"/><ellipse cx="32" cy="30" rx="20" ry="5" fill="#f4efe4"/></svg>
+    </div>
+    <div>
+      <div class="brand__name">RICE·OS</div>
+      <div class="brand__sub">Simulateur de cuiseur de riz</div>
+    </div>
+  </div>
+  <div class="topbar__center">
+    <div class="chip"><span class="chip__label">Temps écoulé</span><span class="chip__value mono" id="simClock">00:00:00</span></div>
+    <div class="chip"><span class="chip__label">Vitesse</span><span class="chip__value mono" id="speedChip">×1</span></div>
+    <div class="chip chip--wide">
+      <span class="chip__label">Missions</span>
+      <div class="progress"><div class="progress__bar" id="covBar"></div></div>
+      <span class="chip__value mono" id="covText">0/17</span>
+    </div>
+  </div>
+  <div class="topbar__actions">
+    <button class="icon-btn" id="ambientBtn" title="Ambiance sonore (frémissement)" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M5 15c2-3 4 3 6 0s4 3 6 0 2-1 2-1"/><path d="M5 10c2-3 4 3 6 0s4 3 6 0 2-1 2-1"/></svg>
+    </button>
+    <button class="icon-btn" id="muteBtn" title="Couper le son" aria-pressed="false">
+      <svg viewBox="0 0 24 24" class="ico-on"><path d="M4 9v6h4l5 4V5L8 9H4z" class="fill"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg viewBox="0 0 24 24" class="ico-off"><path d="M4 9v6h4l5 4V5L8 9H4z" class="fill"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="btn-soft" id="manualBtn">
+      <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/></svg><span>Mode d'emploi</span>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- LA CUISINE-->
+  <section class="kitchen" aria-label="Cuisine">
+    <div class="scene-wrap" id="sceneWrap">
+      <div class="scene" id="scene">
+        <div class="wall"></div>
+        <div class="tiles"></div>
+        <div class="tiles-shade"></div>
+
+        <!-- fenêtre -->
+        <div class="window">
+          <div class="window__sky">
+            <div class="bld bld--1"></div><div class="bld bld--2"></div><div class="bld bld--3"></div><div class="bld bld--4"></div>
+          </div>
+          <div class="window__frame"><i class="mv"></i><i class="mh"></i></div>
+          <div class="curtain"></div>
+        </div>
+        <div class="sill"></div>
+        <div class="plant">
+          <span class="leaf l1"></span><span class="leaf l2"></span><span class="leaf l3"></span><span class="leaf l4"></span><span class="leaf l5"></span>
+          <span class="plant__stem"></span><span class="plant__pot"></span>
+        </div>
+        <div class="jar jar--1"></div><div class="jar jar--2"></div>
+
+        <!-- horloge murale -->
+        <div class="clock" aria-label="Horloge de la cuisine">
+          <div class="clock__face" id="clockFace">
+            <i class="clock__h" id="clockH"></i><i class="clock__m" id="clockM"></i><i class="clock__s" id="clockS"></i><i class="clock__pin"></i>
+          </div>
+        </div>
+
+        <!-- suspension -->
+        <div class="lamp"><i class="lamp__cord"></i><i class="lamp__shade"></i><i class="lamp__glow"></i></div>
+
+        <!-- placard -->
+        <div class="cabinet"><div class="cabinet__door"><i></i></div><div class="cabinet__door"><i></i></div></div>
+
+        <!-- prise murale -->
+        <button class="outlet" id="outlet" title="Prise murale : brancher / débrancher" aria-label="Prise murale">
+          <span class="outlet__plate"><i></i><i></i></span>
+        </button>
+
+        <!-- plan de travail -->
+        <div class="counter">
+          <div class="counter__top"></div>
+          <div class="counter__front"><i></i><i></i><i></i></div>
+        </div>
+        <div class="board-wood"></div>
+        <div class="mug mug--1"><i></i></div>
+        <div class="mug mug--2"><i></i></div>
+        <div class="bottle"></div>
+        <div class="tin"></div>
+
+        <!-- cordon d'alimentation -->
+        <svg class="cord-svg" viewBox="0 0 1000 700" aria-hidden="true">
+          <path class="cord-path" id="cordPath"/>
+          <g class="plug" id="plugShape"><rect x="-9" y="-14" width="18" height="24" rx="5"/><rect x="-5" y="-22" width="3" height="9" rx="1"/><rect x="2" y="-22" width="3" height="9" rx="1"/></g>
+        </svg>
+
+        <!-- LE CUISEUR -->
+        <div class="cooker-slot">
+          <div class="cooker is-off" id="cooker">
+            <div class="steam" id="steam"></div>
+
+            <div class="lid" id="lid" role="button" tabindex="0" aria-label="Ouvrir ou fermer le couvercle">
+              <div class="lid__open">
+                <div class="lid__plate" id="lidPlate"><div class="lid__valve"></div></div>
+                <div class="lid__latch"></div>
+              </div>
+              <div class="lid__closed">
+                <div class="lid__shine"></div>
+                <div class="lid__vent"></div>
+                <div class="lid__grip"></div>
+              </div>
+            </div>
+
+            <div class="body">
+              <div class="body__mouth" id="mouth" title="Retirer / remettre la marmite">
+                <div class="cavity">
+                  <div class="hotplate"></div>
+                  <div class="pot" id="pot"><div class="rice rice--raw" id="rice"></div></div>
+                  <div class="cavity__hint">Cliquer pour remettre la marmite</div>
+                </div>
+              </div>
+
+              <div class="face">
+                <div class="screen">
+                  <div class="screen__ann">
+                    <span class="ann" data-ann="soak">TREMPAGE</span>
+                    <span class="ann" data-ann="cook">CUISSON</span>
+                    <span class="ann" data-ann="warm">MAINTIEN</span>
+                    <span class="ann ann--delay" data-ann="delay">◷ DIFFÉRÉ</span>
+                  </div>
+                  <svg class="segs" id="seg" aria-label="Afficheur du temps restant"></svg>
+                  <div class="screen__foot">
+                    <span class="op"><span class="op__led" id="opLed"></span>EN OPÉRATION</span>
+                    <span class="speaker" id="speaker" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w1" d="M16 8.5a5 5 0 0 1 0 7"/><path class="w2" d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+                    </span>
+                  </div>
+                </div>
+                <div class="keys">
+                  <div class="keys__modes">
+                    <button class="key key--mode" data-btn="RAPIDE"><span class="key__led" data-led="RAPIDE"></span>Rapide</button>
+                    <button class="key key--mode" data-btn="NORMAL"><span class="key__led" data-led="NORMAL"></span>Normal</button>
+                    <button class="key key--mode" data-btn="LENT"><span class="key__led" data-led="LENT"></span>Lent</button>
+                  </div>
+                  <div class="keys__main">
+                    <button class="key key--round" data-btn="MINUS" aria-label="Moins"><svg class="hold" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg>−</button>
+                    <button class="key key--start" data-btn="START">Start</button>
+                    <button class="key key--round" data-btn="PLUS" aria-label="Plus"><svg class="hold" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg>+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="body__brand">ROAD RUNNER · RR-250</div>
+            </div>
+
+            <div class="base"><div class="heat-glow"></div></div>
+            <div class="cooker__shadow"></div>
+          </div>
+        </div>
+
+        <!-- bulle d'aide contextuelle -->
+        <div class="coach" id="coach" hidden>
+          <div class="coach__step" id="coachStep">1</div>
+          <div class="coach__text" id="coachText"></div>
+          <button class="coach__action" id="coachAction" hidden></button>
+          <button class="coach__close" id="coachClose" aria-label="Masquer l'aide">✕</button>
+        </div>
+
+        <div class="grain"></div>
+      </div>
+    </div>
+
+    <div class="status">
+      <div class="status__text" id="phaseCaption">Le cuiseur est débranché</div>
+      <div class="status__bar"><div id="phaseBar"></div></div>
+    </div>
+  </section>
+
+  <!-- PANNEAU LATÉRAL À ONGLETS-->
+  <aside class="dock" aria-label="Outils du simulateur">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="atelier">Atelier</button>
+      <button class="tab" role="tab" data-tab="telemetrie">Télémétrie</button>
+      <button class="tab" role="tab" data-tab="missions">Missions <span class="badge" id="tabBadge">0</span></button>
+      <button class="tab" role="tab" data-tab="journal">Journal</button>
+    </nav>
+
+    <!-- ATELIER -->
+    <div class="pane active" data-pane="atelier">
+      <div class="card">
+        <div class="card__title">Alimentation</div>
+        <button class="switch" id="powerSwitch" role="switch" aria-checked="false" data-sfx="none">
+          <span class="switch__track"><span class="switch__knob"></span></span>
+          <span class="switch__label switch__label--on">Branché</span>
+          <span class="switch__label switch__label--off">Débranché</span>
+        </button>
+        <div class="seg-ctrl" id="marketCtrl">
+          <button data-market="AMERIQUE">Amérique<small>110 V · 60 Hz</small></button>
+          <button data-market="ASIE_50">Asie<small>220 V · 50 Hz</small></button>
+          <button data-market="ASIE_60">Asie<small>220 V · 60 Hz</small></button>
+        </div>
+        <p class="note">Vous pouvez aussi cliquer sur la prise murale. Pour changer de réseau électrique, débranchez d'abord.</p>
+      </div>
+
+      <div class="card">
+        <div class="card__title">Marmite et couvercle</div>
+        <div class="row2">
+          <button class="toggle" id="potToggle" data-sfx="none">Marmite : <b>en place</b></button>
+          <button class="toggle" id="lidToggle" data-sfx="none">Couvercle : <b>fermé</b></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__title">Vitesse du temps</div>
+        <div class="speed" id="speedCtrl">
+          <button data-speed="0" title="Pause">❚❚</button>
+          <button data-speed="1">×1</button>
+          <button data-speed="10">×10</button>
+          <button data-speed="60">×60</button>
+          <button data-speed="300">×300</button>
+          <button data-speed="900">×900</button>
+        </div>
+        <p class="note">À ×300, un cycle complet (5 h 30) passe en un peu plus d'une minute. Le temps revient à ×1 pendant le réglage d'un départ différé.</p>
+      </div>
+
+      <div class="card card--warn">
+        <div class="card__title">Test de sécurité</div>
+        <label class="check">
+          <input type="checkbox" id="faultForceHeat">
+          <span class="check__box"></span>
+          <span>Forcer la chauffe pendant la cuisson<small>Le module de sécurité doit couper à 135 °C, jamais au-delà de 140 °C.</small></span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card__title">Composants du cuiseur</div>
+        <table class="hw-table">
+          <tbody>
+            <tr><th>Alimentation</th><td id="hwPower">—</td></tr>
+            <tr><th>Unité de traitement</th><td id="hwCpu">—</td></tr>
+            <tr><th>Horloge interne</th><td id="hwClock">—</td></tr>
+            <tr><th>Capteur de température</th><td id="hwTemp">—</td></tr>
+            <tr><th>Capteur de marmite</th><td id="hwPot">—</td></tr>
+            <tr><th>Élément chauffant</th><td id="hwHeater">—</td></tr>
+            <tr><th>Afficheur</th><td id="hwDisplay">—</td></tr>
+            <tr><th>Voyant d'opération</th><td id="hwIndicator">—</td></tr>
+            <tr><th>Signal sonore</th><td id="hwBuzzer">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TÉLÉMÉTRIE -->
+    <div class="pane" data-pane="telemetrie">
+      <div class="card">
+        <div class="card__title">Température
+          <span class="win"><button data-window="20">20 min</button><button data-window="40" class="active">40 min</button><button data-window="360">6 h</button></span>
+        </div>
+        <canvas id="chart" class="chart"></canvas>
+        <div class="legend">
+          <span><i class="lg lg--temp"></i>Mesurée</span>
+          <span><i class="lg lg--sp"></i>Consigne</span>
+          <span><i class="lg lg--heat"></i>Chauffe</span>
+          <span><i class="lg lg--cut"></i>Seuils</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><span class="ro__l">Mesurée</span><span class="ro__v" id="roTemp">—</span><span class="ro__u">°C</span></div>
+        <div class="ro"><span class="ro__l">Consigne</span><span class="ro__v" id="roSp">—</span><span class="ro__u">°C</span></div>
+        <div class="ro"><span class="ro__l">Chauffage</span><span class="ro__v ro__v--sm" id="roHeat">OFF</span></div>
+        <div class="ro"><span class="ro__l">Mode</span><span class="ro__v ro__v--sm" id="roMode">—</span></div>
+        <div class="ro"><span class="ro__l">Afficheur</span><span class="ro__v" id="roRemain">—</span></div>
+        <div class="ro"><span class="ro__l">Écart courbe</span><span class="ro__v" id="roErr">—</span><span class="ro__u">°C</span></div>
+      </div>
+      <div class="card">
+        <div class="card__title">États du cuiseur</div>
+        <div class="fsm">
+          <div class="fsm__node fsm__node--off" data-state="OFF">Hors tension</div>
+          <div class="fsm__node" data-state="REPOS">Repos</div>
+          <div class="fsm__node" data-state="ATTENTE">Attente</div>
+          <div class="fsm__node" data-state="TREMPAGE">Trempage<small>1 h</small></div>
+          <div class="fsm__node" data-state="CUISSON">Cuisson<small>courbe</small></div>
+          <div class="fsm__node" data-state="MAINTIEN">Maintien<small>4 h · 75 °C</small></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card__title">Modules logiciels en activité</div>
+        <div class="modules">
+          <div class="mod" data-module="M0"><b>M0</b>Principal</div>
+          <div class="mod" data-module="M1"><b>M1</b>Modes</div>
+          <div class="mod" data-module="M2"><b>M2</b>Étapes</div>
+          <div class="mod" data-module="M3"><b>M3</b>Sécurité</div>
+          <div class="mod" data-module="M4"><b>M4</b>Affichage</div>
+          <div class="mod" data-module="M5"><b>M5</b>Différé</div>
+          <div class="mod" data-module="M6"><b>M6</b>Matériel</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSIONS -->
+    <div class="pane" data-pane="missions">
+      <div class="missions__head">
+        <p>Chaque mission se valide quand vous la réussissez sur le cuiseur.</p>
+        <span class="missions__count mono" id="missionsCount">0 / 17</span>
+      </div>
+      <div class="missions__grid" id="missionsGrid"></div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="pane" data-pane="journal">
+      <div class="card card--log">
+        <div class="card__title">Messages du logiciel
+          <label class="mini-check"><input type="checkbox" id="verboseLog"> détaillé</label>
+        </div>
+        <ol class="log" id="log"></ol>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- MODE D'EMPLOI-->
+<dialog class="manual" id="manual">
+  <div class="manual__head">
+    <h2>Mode d'emploi — Cuiseur de riz RR-</h2>
+    <button class="icon-btn" id="manualClose" aria-label="Fermer">✕</button>
+  </div>
+  <div class="manual__body">
+    <section>
+      <h3>1. Mise en service</h3>
+      <ol>
+        <li>La marmite (riz + eau) est dans le cuiseur, couvercle fermé.</li>
+        <li>Cliquez sur la <b>prise murale</b> à droite du cuiseur pour le brancher. L'afficheur fait son test (<b>00:00</b>) puis affiche <b>-:--</b> : le cuiseur est au repos.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>2. Le panneau de commande</h3>
+      <ul>
+        <li><b>Rapide / Normal / Lent</b> : choisit le mode. Le voyant de la touche s'allume et l'afficheur montre la durée totale du cycle.</li>
+        <li><b>Start</b> : démarre tout de suite.</li>
+        <li><b>+ / −</b> : programment un départ différé. Maintenir 2 s : annuler.</li>
+        <li><b>Voyant EN OPÉRATION</b> : allumé pendant le trempage, la cuisson et le maintien au chaud.</li>
+        <li><b>Pictogrammes</b> : TREMPAGE, CUISSON, MAINTIEN, ◷ DIFFÉRÉ.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>3. Cuire du riz tout de suite</h3>
+      <ol>
+        <li>Choisissez <b>Rapide</b> (1 h 22), <b>Normal</b> (1 h 30) ou <b>Lent</b> (1 h 36).</li>
+        <li>Appuyez sur <b>Start</b> : le voyant s'allume, l'afficheur décompte.</li>
+        <li><b>Trempage</b> 1 h sans chauffer, puis <b>cuisson</b> selon la courbe du mode. Vous entendez le riz frémir.</li>
+        <li>Fin de cuisson : <b>3 s de bips</b>, l'afficheur indique <b>0:00</b>.</li>
+        <li><b>Maintien au chaud</b> 4 h à 75 °C, puis retour au repos.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>4. Départ différé (jusqu'à 12 h)</h3>
+      <ol>
+        <li>Marmite en place, choisissez un mode.</li>
+        <li><b>+</b> commence à 0:15, <b>−</b> commence à 12:00. Chaque appui : ±15 min. Le délai clignote.</li>
+        <li>Ne touchez plus rien pendant <b>5 s</b> : un bip court confirme, ◷ DIFFÉRÉ reste allumé.</li>
+        <li>À 0:00, le cycle démarre seul.</li>
+        <li><b>Annuler</b> : maintenez + ou − pendant 2 s (l'anneau se remplit puis devient rouge).</li>
+      </ol>
+    </section>
+    <section>
+      <h3>5. Sécurité</h3>
+      <ul>
+        <li>Sans marmite, le cuiseur refuse de démarrer, de programmer ou de lancer un départ différé.</li>
+        <li>Marmite retirée en cours de cycle : chauffage coupé, retour au repos.</li>
+        <li>Jamais plus de 140 °C : le chauffage est coupé dès 135 °C.</li>
+        <li>Après une coupure de courant, le cuiseur redémarre au repos, sans relancer le cycle.</li>
+        <li>Pas de touche d'arrêt : retirez la marmite ou débranchez pour interrompre.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>6. Les outils du simulateur</h3>
+      <ul>
+        <li><b>Atelier</b> : alimentation et réseau (110 V ou 220 V), marmite, couvercle, vitesse du temps, test de sécurité, état des composants.</li>
+        <li><b>Télémétrie</b> : courbe de température, états du cuiseur, modules logiciels.</li>
+        <li><b>Missions</b> : 17 défis, un par exigence, à réussir sur le cuiseur.</li>
+        <li><b>Journal</b> : les messages du logiciel embarqué.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>7. Raccourcis clavier</h3>
+      <table class="kbd-table">
+        <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Rapide / Normal / Lent</td></tr>
+        <tr><td><kbd>Entrée</kbd> ou <kbd>S</kbd></td><td>Start</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>+</kbd> / <kbd>↓</kbd> <kbd>−</kbd></td><td>+ / − (maintenir 2 s = annuler)</td></tr>
+        <tr><td><kbd>M</kbd> · <kbd>L</kbd> · <kbd>P</kbd></td><td>Marmite · Couvercle · Prise</td></tr>
+        <tr><td><kbd>H</kbd></td><td>Ce mode d'emploi</td></tr>
+      </table>
+    </section>
+    <section>
+      <h3>8. Que faire si…</h3>
+      <ul>
+        <li><b>Start ne fait rien</b> : aucun mode choisi, ou marmite absente.</li>
+        <li><b>Les modes ne répondent pas</b> : un cycle ou un départ différé est en cours.</li>
+        <li><b>+ / − ne répondent pas</b> : choisissez d'abord un mode et vérifiez la marmite.</li>
+        <li><b>Afficheur éteint</b> : le cuiseur est débranché.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
+
+<!-- Couche commune -->
+<script src="js/core/EventEmitter.js"></script>
+<script src="js/core/constants.js"></script>
+<!-- Couche matérielle (constituants physiques) -->
+<script src="js/hardware/HardwareComponent.js"></script>
+<script src="js/hardware/PowerSupply.js"></script>
+<script src="js/hardware/SystemClock.js"></script>
+<script src="js/hardware/Sensors.js"></script>
+<script src="js/hardware/Actuators.js"></script>
+<script src="js/hardware/Display.js"></script>
+<script src="js/hardware/PushButton.js"></script>
+<script src="js/hardware/DebugPort.js"></script>
+<script src="js/hardware/ProcessingUnit.js"></script>
+<script src="js/hardware/Board.js"></script>
+<!-- Logiciel embarqué (modules M0–M6) -->
+<script src="js/software/M6_HardwareInterface.js"></script>
+<script src="js/software/M1_ModeSelector.js"></script>
+<script src="js/software/M2_CycleManager.js"></script>
+<script src="js/software/M3_SafetyModule.js"></script>
+<script src="js/software/M4_DisplaySignal.js"></script>
+<script src="js/software/M5_DelayedStart.js"></script>
+<script src="js/software/M0_MainController.js"></script>
+<!-- Monde physique et simulateur -->
+<script src="js/simulation/ThermalPlant.js"></script>
+<script src="js/simulation/Simulator.js"></script>
+<!-- Interface -->
+<script src="js/ui/SevenSegmentView.js"></script>
+<script src="js/ui/AudioEngine.js"></script>
+<script src="js/ui/Toasts.js"></script>
+<script src="js/ui/CookerView.js"></script>
+<script src="js/ui/TelemetryChart.js"></script>
+<script src="js/ui/Achievements.js"></script>
+<script src="js/ui/HudView.js"></script>
+<script src="js/ui/LabPanel.js"></script>
+<script src="js/ui/Coach.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
